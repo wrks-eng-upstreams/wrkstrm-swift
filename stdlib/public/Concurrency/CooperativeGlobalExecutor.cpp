@@ -78,3 +78,28 @@ SwiftExecutorRef _swift_concurrency_getMainExecutor(void) {
 bool _swift_concurrency_isMainExecutor(SwiftExecutorRef executor) {
   return swift_executor_isGeneric(executor);
 }
+
+#if !SWIFT_USE_EMBEDDED_SWIFT_PLATFORM
+// Without the platform abstraction layer, the runtime calls the
+// `swift_task_*Impl` entry points instead.
+
+SWIFT_CC(swift) void swift_task_enqueueGlobalImpl(SwiftJob *job) {
+  _swift_concurrency_enqueueGlobal(job);
+}
+
+SWIFT_CC(swift) void swift_task_enqueueMainExecutorImpl(SwiftJob *job) {
+  _swift_concurrency_enqueueMainExecutor(job);
+}
+
+SWIFT_CC(swift) void swift_task_asyncMainDrainQueueImpl(void) {
+  _swift_concurrency_asyncMain();
+}
+
+SWIFT_CC(swift) SwiftExecutorRef swift_task_getMainExecutorImpl(void) {
+  return _swift_concurrency_getMainExecutor();
+}
+
+SWIFT_CC(swift) bool swift_task_isMainExecutorImpl(SwiftExecutorRef executor) {
+  return _swift_concurrency_isMainExecutor(executor);
+}
+#endif

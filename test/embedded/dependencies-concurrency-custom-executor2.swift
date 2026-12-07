@@ -51,6 +51,7 @@ _vsnprintf
 // REQUIRES: optimized_stdlib
 // REQUIRES: OS=macosx
 // REQUIRES: swift_feature_Embedded
+// REQUIRES: swift_embedded_platform
 
 import _Concurrency
 
