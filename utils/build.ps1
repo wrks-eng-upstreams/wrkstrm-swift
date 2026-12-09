@@ -2142,6 +2142,13 @@ function Build-CMakeProject {
     # Add additional defines (unless already present)
     $Defines = $Defines.Clone()
 
+    if ($Platform.OS -eq [OS]::Windows) {
+      # CMake can otherwise discover Temper's llvm-mt proxy before the native
+      # Windows SDK tool. Compiler-link probes need the SDK manifest tool.
+      $ManifestTool = (Get-Command "mt.exe" -CommandType Application -ErrorAction Stop).Source
+      Add-KeyValueIfNew $Defines CMAKE_MT $ManifestTool
+    }
+
     if ($null -ne $LLVMEnableDIASDK -and (Split-Path -Path $Src -Leaf) -eq "llvm") {
       $Defines["LLVM_ENABLE_DIA_SDK"] = $(if ($LLVMEnableDIASDK) { "ON" } else { "OFF" })
     }
