@@ -2142,9 +2142,10 @@ function Build-CMakeProject {
     # Add additional defines (unless already present)
     $Defines = $Defines.Clone()
 
-    if ($CMakeVersion -ge [version]'4.1' -and $Src -eq "$SourceCache\swift\Runtimes\Core") {
-      # SwiftCore's export names a nested module path. CMake's older policy
-      # emits a flat file instead, which BootstrapOverlay cannot import.
+    if ($CMakeVersion -ge [version]'4.1' -and
+        $Src.StartsWith("$SourceCache\swift\Runtimes\", [StringComparison]::OrdinalIgnoreCase)) {
+      # Swift runtime exports name nested module paths. CMake's older policy
+      # emits flat files, which downstream runtime projects cannot import.
       Add-KeyValueIfNew $Defines CMAKE_POLICY_DEFAULT_CMP0195 NEW
     }
 
