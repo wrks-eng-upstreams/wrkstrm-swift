@@ -66,6 +66,11 @@ Note: This significantly increases build time and disk usage.
 The debug information format for. Valid values: dwarf, codeview.
 Default: codeview
 
+.PARAMETER LLVMEnableDIASDK
+Override LLVM's DIA SDK autodetection for LLVM builds. A false value permits
+a source build on a host with the DIA SDK but without ATL headers. This omits
+DIA-backed PDB support from the resulting compiler.
+
 .PARAMETER Android
 Build Android SDKs. Requires Android NDK to be available.
 
@@ -158,6 +163,7 @@ param
   [ValidateSet("AMD64", "ARM64")]
   [string] $HostArchName = $(if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }),
   [object] $UseHostToolchain = $true,
+  [Nullable[bool]] $LLVMEnableDIASDK = $null,
 
   # Debug Information
   [switch] $DebugInfo,
@@ -2135,6 +2141,10 @@ function Build-CMakeProject {
 
     # Add additional defines (unless already present)
     $Defines = $Defines.Clone()
+
+    if ($null -ne $LLVMEnableDIASDK -and (Split-Path -Path $Src -Leaf) -eq "llvm") {
+      $Defines["LLVM_ENABLE_DIA_SDK"] = $(if ($LLVMEnableDIASDK) { "ON" } else { "OFF" })
+    }
 
     # Always enable CMP0181 if available.
     if ($CMakeSupportsCMP0181) {
