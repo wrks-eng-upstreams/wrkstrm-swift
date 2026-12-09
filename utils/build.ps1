@@ -2142,6 +2142,12 @@ function Build-CMakeProject {
     # Add additional defines (unless already present)
     $Defines = $Defines.Clone()
 
+    if ($CMakeVersion -ge [version]'4.1' -and $Src -eq "$SourceCache\swift\Runtimes\Core") {
+      # SwiftCore's export names a nested module path. CMake's older policy
+      # emits a flat file instead, which BootstrapOverlay cannot import.
+      Add-KeyValueIfNew $Defines CMAKE_POLICY_DEFAULT_CMP0195 NEW
+    }
+
     if ($Platform.OS -eq [OS]::Windows) {
       # CMake can otherwise discover Temper's llvm-mt proxy before the native
       # Windows SDK tool. Compiler-link probes need the SDK manifest tool.
