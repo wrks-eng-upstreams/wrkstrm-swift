@@ -2225,14 +2225,19 @@ function Build-CMakeProject {
           Add-FlagsDefine $Defines CMAKE_CXX_FLAGS $CXXCompiler.Flags
 
           # With clang-cl, CMake generates MSVC-style archive rules (/nologo /out:...).
-          # If llvm-lib.exe is not found next to clang-cl.exe, CMake can fall back to
-          # whatever 'ar' is on PATH (e.g. the installed toolchain's POSIX ar.exe),
-          # causing a flags mismatch.  Explicitly pin CMAKE_AR to llvm-lib.exe from
-          # the compiler bin directory so the right tool is always selected.
+          # Pin CMAKE_AR to the compiler's llvm-lib.exe when present, otherwise to
+          # Visual Studio's lib.exe. A PATH lookup can select an unrelated proxy
+          # that cannot resolve Ninja's relative response files.
           if ($CXXCompiler.DriverStyle -eq [DriverStyle]::ClangCL) {
             $librarian = [IO.Path]::Combine([IO.Path]::GetDirectoryName($CXXCompiler.Executable), "llvm-lib.exe")
             if (Test-Path $librarian) {
               Add-KeyValueIfNew $Defines CMAKE_AR $librarian
+            } elseif ($Platform.OS -eq [OS]::Windows) {
+              $visualStudioLib = Get-Command lib.exe -CommandType Application -ErrorAction Stop
+              if (-not $visualStudioLib.Source.StartsWith($VSInstallRoot, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "Expected Visual Studio lib.exe, found '$($visualStudioLib.Source)'"
+              }
+              Add-KeyValueIfNew $Defines CMAKE_AR $visualStudioLib.Source
             }
           }
 
