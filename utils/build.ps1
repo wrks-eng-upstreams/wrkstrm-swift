@@ -4987,13 +4987,13 @@ function Build-PackageManagerRuntime([Hashtable] $Platform,
 }
 
 function Copy-PackageManagerRuntimeToNoAsserts([Hashtable] $Platform) {
-  $PluginSource = [IO.Path]::Combine($Platform.ToolchainInstallRoot, "usr", "lib", "swift", "pm", "PluginAPI")
-  $PluginDestination = [IO.Path]::Combine($Platform.NoAssertsToolchainInstallRoot, "usr", "lib", "swift", "pm", "PluginAPI")
-  if (-not (Test-Path -LiteralPath $PluginSource -PathType Container)) {
-    throw "PackageManagerRuntime output '$PluginSource' not found"
+  $RuntimeSource = [IO.Path]::Combine($Platform.ToolchainInstallRoot, "usr", "lib", "swift", "pm")
+  $RuntimeDestination = [IO.Path]::Combine($Platform.NoAssertsToolchainInstallRoot, "usr", "lib", "swift", "pm")
+  if (-not (Test-Path -LiteralPath $RuntimeSource -PathType Container)) {
+    throw "PackageManagerRuntime output '$RuntimeSource' not found"
   }
-  New-Item -ItemType Directory -Force -Path $PluginDestination | Out-Null
-  Copy-Item -Path "$PluginSource\*" -Destination $PluginDestination -Recurse -Force
+  New-Item -ItemType Directory -Force -Path $RuntimeDestination | Out-Null
+  Copy-Item -Path "$RuntimeSource\*" -Destination $RuntimeDestination -Recurse -Force
 }
 
 function Build-Markdown([Hashtable] $Platform,
