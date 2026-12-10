@@ -191,6 +191,7 @@ param
   # Build Phases
   [switch] $Toolchain = $true,
   [switch] $Package = $false,
+  [switch] $FinalizeToolchainImage = $false,
 
   # Incremental Build Support
   [switch] $Clean,
@@ -4985,6 +4986,16 @@ function Build-PackageManagerRuntime([Hashtable] $Platform,
     }
 }
 
+function Copy-PackageManagerRuntimeToNoAsserts([Hashtable] $Platform) {
+  $PluginSource = [IO.Path]::Combine($Platform.ToolchainInstallRoot, "usr", "lib", "swift", "pm", "PluginAPI")
+  $PluginDestination = [IO.Path]::Combine($Platform.NoAssertsToolchainInstallRoot, "usr", "lib", "swift", "pm", "PluginAPI")
+  if (-not (Test-Path -LiteralPath $PluginSource -PathType Container)) {
+    throw "PackageManagerRuntime output '$PluginSource' not found"
+  }
+  New-Item -ItemType Directory -Force -Path $PluginDestination | Out-Null
+  Copy-Item -Path "$PluginSource\*" -Destination $PluginDestination -Recurse -Force
+}
+
 function Build-Markdown([Hashtable] $Platform,
                         [Hashtable] $Compilers,
                         [string]    $SwiftSDK) {
@@ -5642,6 +5653,10 @@ function Copy-BuildArtifactsToStage([Hashtable] $Platform) {
 
 try {
 
+if ($FinalizeToolchainImage -and ($Toolchain -or $Windows -or $Android)) {
+  throw "FinalizeToolchainImage requires -Toolchain:`$false -Windows:`$false -Android:`$false"
+}
+
 Get-Dependencies
 
 if ($Clean) {
@@ -5954,6 +5969,9 @@ if ($Windows) {
     Compilers = $Compilers.Stage1;
     SwiftSDK  = Get-SwiftSDK -OS $HostPlatform.OS;
   }
+  if ($IncludeNoAsserts) {
+    Invoke-BuildStep Copy-PackageManagerRuntimeToNoAsserts $HostPlatform
+  }
 
   # Copy static dependencies
   foreach ($Build in $WindowsSDKBuilds) {
@@ -5987,6 +6005,22 @@ if ($Windows) {
         RuntimeLocation = $HostRuntimeBin;
       }
     }
+  }
+}
+
+if ($FinalizeToolchainImage) {
+  $HostSDKRoot = Get-SwiftSDK -OS $HostPlatform.OS
+  $HostRuntimeBin = Get-SDKRuntimeBin $HostPlatform $HostSDKRoot
+  Invoke-BuildStep Stage-WindowsToolchainSxS $HostPlatform @{
+    ToolchainRoot   = $HostPlatform.ToolchainInstallRoot;
+    RuntimeLocation = $HostRuntimeBin;
+  }
+  if ($IncludeNoAsserts) {
+    Invoke-BuildStep Stage-WindowsToolchainSxS $HostPlatform @{
+      ToolchainRoot   = $HostPlatform.NoAssertsToolchainInstallRoot;
+      RuntimeLocation = $HostRuntimeBin;
+    }
+    Invoke-BuildStep Copy-PackageManagerRuntimeToNoAsserts $HostPlatform
   }
 }
 
