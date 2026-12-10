@@ -2233,7 +2233,7 @@ function Build-CMakeProject {
             if (Test-Path $librarian) {
               Add-KeyValueIfNew $Defines CMAKE_AR $librarian
             } elseif ($Platform.OS -eq [OS]::Windows) {
-              $visualStudioLib = Get-Command lib.exe -CommandType Application -ErrorAction Stop
+              $visualStudioLib = Get-Command lib.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
               if (-not $visualStudioLib.Source.StartsWith($VSInstallRoot, [StringComparison]::OrdinalIgnoreCase)) {
                 throw "Expected Visual Studio lib.exe, found '$($visualStudioLib.Source)'"
               }
