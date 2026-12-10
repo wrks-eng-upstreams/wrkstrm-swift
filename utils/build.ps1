@@ -2224,25 +2224,32 @@ function Build-CMakeProject {
           Add-KeyValueIfNew $Defines CMAKE_CXX_COMPILER_TARGET $Platform.Triple
           Add-FlagsDefine $Defines CMAKE_CXX_FLAGS $CXXCompiler.Flags
 
-          # With clang-cl, CMake generates MSVC-style archive rules (/nologo /out:...).
-          # Pin CMAKE_AR to the compiler's llvm-lib.exe when present, otherwise to
-          # Visual Studio's lib.exe. A PATH lookup can select an unrelated proxy
-          # that cannot resolve Ninja's relative response files.
-          if ($CXXCompiler.DriverStyle -eq [DriverStyle]::ClangCL) {
-            $librarian = [IO.Path]::Combine([IO.Path]::GetDirectoryName($CXXCompiler.Executable), "llvm-lib.exe")
-            if (Test-Path $librarian) {
-              Add-KeyValueIfNew $Defines CMAKE_AR $librarian
-            } elseif ($Platform.OS -eq [OS]::Windows) {
-              $visualStudioLib = Get-Command lib.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
-              if (-not $visualStudioLib.Source.StartsWith($VSInstallRoot, [StringComparison]::OrdinalIgnoreCase)) {
-                throw "Expected Visual Studio lib.exe, found '$($visualStudioLib.Source)'"
-              }
-              Add-KeyValueIfNew $Defines CMAKE_AR $visualStudioLib.Source
-            }
-          }
-
           if ($DebugInfo) {
             Add-FlagsDefine $Defines CMAKE_CXX_FLAGS $(& $CXXCompiler.DebugFlags $DebugFormat)
+          }
+        }
+
+        # C-only projects also generate MSVC-style archive rules with clang-cl.
+        # Pin CMAKE_AR to the compiler's llvm-lib.exe when present, otherwise to
+        # Visual Studio's lib.exe. A PATH lookup can select an unrelated proxy
+        # that cannot resolve Ninja's relative response files.
+        $archiveCompiler = if ($UseCXX -and $CXXCompiler.DriverStyle -eq [DriverStyle]::ClangCL) {
+          $CXXCompiler
+        } elseif ($UseC -and $CCompiler.DriverStyle -eq [DriverStyle]::ClangCL) {
+          $CCompiler
+        } else {
+          $null
+        }
+        if ($archiveCompiler) {
+          $librarian = [IO.Path]::Combine([IO.Path]::GetDirectoryName($archiveCompiler.Executable), "llvm-lib.exe")
+          if (Test-Path $librarian) {
+            Add-KeyValueIfNew $Defines CMAKE_AR $librarian
+          } elseif ($Platform.OS -eq [OS]::Windows) {
+            $visualStudioLib = Get-Command lib.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+            if (-not $visualStudioLib.Source.StartsWith($VSInstallRoot, [StringComparison]::OrdinalIgnoreCase)) {
+              throw "Expected Visual Studio lib.exe, found '$($visualStudioLib.Source)'"
+            }
+            Add-KeyValueIfNew $Defines CMAKE_AR $visualStudioLib.Source
           }
         }
 
